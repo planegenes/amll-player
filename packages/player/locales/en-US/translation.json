@@ -432,6 +432,13 @@
 						"placeholder": "Value"
 					}
 				},
+				"preRollMetadata": {
+					"subtitle": "Intro Metadata",
+					"lineDuration": {
+						"label": "Line Duration",
+						"description": "How long each checked metadata line is shown during the intro (default 1000 ms). If the intro is too short to fit all items, they are grouped to show together or swept all at once."
+					}
+				},
 				"romanizationMatch": {
 					"subtitle": "Word-level romanization matching",
 					"fastTrackTolerance": {
@@ -588,7 +595,7 @@
 				"ttmlLyricTip": "TTML lyric could contain translation and Romanized translation in a single file.",
 				"preRollMetadata": {
 					"label": "Metadata shown before lyrics",
-					"tip": "Checked metadata scrolls line by line before the lyrics start, at most 400 ms per line. If the intro is too short, lines are grouped to show together or swept all at once."
+					"tip": "Checked metadata is shown line by line before the lyrics start; the duration per line can be changed in Settings → Lyric Content → Intro Metadata (default 1000 ms). If the intro is too short, lines are grouped to show together or swept all at once."
 				}
 			},
 			"metadata": {

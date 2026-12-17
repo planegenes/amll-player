@@ -222,26 +222,34 @@
 - 新增 `utils/lyric-pre-roll.ts`（纯函数）：`getPreRollMetadataGroups()` 按键分组过滤候选元数据、
   `isPreRollValueSelected()` / `pickSelectedPreRollEntries()` 处理「键 + 取值」的勾选与排序、
   `formatPreRollMetadataText()` 生成 `键：值` 文本、`getFirstLyricStartTime()` 取首行开始时间、
-  `buildPreRollLyricLines()` 按 400ms 规则生成合成歌词行；
+  `buildPreRollLyricLines()` 按可配置时长（默认 1000ms）生成合成歌词行；
 - 过滤掉的 key：`ncmMusicId`、`qqMusicId`、`spotifyId`、`appleMusicId`、`isrc`、`songwriters`、
   `ttmlAuthorGithub`、`ttmlAuthorGithubLogin`、`musicName`、`artists`、`album`、`language`、`timingMode`；
 - 勾选状态：新增 `preRollMetadataSelectionsAtom`（`atomWithStorage`，按歌曲 ID 存勾选的
   `{ key, value }[]`），不改 songs 表、不做 Rust 迁移；默认全部不勾选；
+- 每行时长：新增 `preRollMetadataLineDurationMsAtom`（`atomWithStorage`，默认 1000ms，
+  下限/上限常量 `PRE_ROLL_LINE_DURATION_MIN_MS`/`MAX_MS` = 100/5000），设置页放在
+  歌词内容 →「前奏元数据」二级分组里，用 `SliderNumberSettings` 滑块 + 数字输入；
 - 歌曲详情页 → 歌词标签页：保存为 TTML 后按已写入的 `song.lyric` 解析候选元数据，渲染**二级列表**：
   一级显示键（不带勾选框），二级逐个取值带勾选框；该键只有一个取值时键与取值合并成一行并带勾选框；
 - 播放侧 `LocalMusicContext` 的 `LyricContext`：把勾选条目生成的合成行插到歌词列表最前面；
-- 时长规则：条目总时长 `N × 400ms` 不超过首行歌词开始时间时逐条各占 400ms；
-  否则按 `floor(首行歌词开始时间 / 400)` 分组，组内各条目共用同一 `startTime/endTime`（同时滚动），
-  每组 400ms；连一组都分不出来（首行 < 400ms）时全部从 0ms 开始一次性掠过；
+- 时长规则（设每行时长为 D，默认 1000ms，可在 设置 → 歌词内容 → 前奏元数据 中调，100~5000ms）：
+  条目总时长 `N × D` 不超过首行歌词开始时间时逐条各占 D；否则按 `floor(首行歌词开始时间 / D)` 分组，
+  组内各条目共用同一 `startTime/endTime`（同时滚动），每组 D；连一组都分不出来（首行 < D）时
+  全部从 0ms 开始一次性掠过；
+- 渲染按「逐行歌词」处理，不做核心的逐字横向扫光：文本词只占 1ms（核心的动态行会把单词拆成逐字
+  并按单词起止时间驱动遮罩动画，1ms 让动画一开始就到底），行尾附一个空白词把行结束时间撑到 D
+  （`resetLineTimestamps` 会以最后一个词的结束时间重置行的结束时间）；
 - 分组均匀分配：`N % G` 的余数条目从前往后每组多分一个。
 
 **涉及文件**：`utils/lyric-pre-roll.ts`（新增）、`states/appAtoms.ts`、
-`components/LocalMusicContext/index.tsx`、`pages/song/lyric.tsx`、`locales/*/translation.json`
+`components/LocalMusicContext/index.tsx`、`pages/song/lyric.tsx`、
+`pages/settings/player.tsx`、`locales/*/translation.json`
 
 **验证**：给歌曲写入含自定义 `<amll:meta>` 的 TTML（同一键多个取值 + 单取值键）→ 歌词页出现二级列表、
-默认全部不勾选、多取值键的一级行没有勾选框；勾选后播放，前奏里逐行滚动出现「键：值」；
-前奏较短（如 1 秒）且选了 4 条时分为 2 组同时滚动；首行歌词 < 400ms 时一次性掠过；
-不勾选任何项时行为与原来完全一致。
+默认全部不勾选、多取值键的一级行没有勾选框；勾选后播放，前奏里逐行出现「键：值」，
+且为整行直接高亮（无逐字横向扫光）；把「每行停留时间」改为 500ms 后单行停留 500ms；
+前奏较短时按 D 分组同时滚动，连一组都不够时一次性掠过；不勾选任何项时行为与原来完全一致。
 
 ---
 

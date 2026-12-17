@@ -95,6 +95,7 @@ import {
 	optimizeSyncMainAndBackgroundLinesAtom,
 	optimizeTryAdvanceStartTimeAtom,
 	pauseAfterPlayEndAtom,
+	preRollMetadataLineDurationMsAtom,
 	romanizationFastTrackToleranceMsAtom,
 	romanizationMinIouPercentAtom,
 	showStatJSFrameAtom,
@@ -103,6 +104,10 @@ import {
 	taskbarLyricThemeSettingAtom,
 	updateInfoAtom,
 } from "../../states/appAtoms.ts";
+import {
+	PRE_ROLL_LINE_DURATION_MAX_MS,
+	PRE_ROLL_LINE_DURATION_MIN_MS,
+} from "../../utils/lyric-pre-roll.ts";
 import { restartApp } from "../../utils/player.ts";
 import styles from "./index.module.css";
 
@@ -816,6 +821,26 @@ const LyricContentSettings = () => {
 				placeholder={t("bottom_lyric.songWriter", "创作者")}
 			/>
 			<CustomBottomInfoSettings />
+			<SubHeading>
+				<Trans i18nKey="page.settings.lyricContent.preRollMetadata.subtitle">
+					前奏元数据
+				</Trans>
+			</SubHeading>
+			<SliderNumberSettings
+				min={PRE_ROLL_LINE_DURATION_MIN_MS}
+				max={PRE_ROLL_LINE_DURATION_MAX_MS}
+				step={50}
+				suffix="ms"
+				label={t(
+					"page.settings.lyricContent.preRollMetadata.lineDuration.label",
+					"每行停留时间",
+				)}
+				description={t(
+					"page.settings.lyricContent.preRollMetadata.lineDuration.description",
+					"在歌曲详情页勾选的元数据于前奏中逐行显示的时长（默认 1000 毫秒）。前奏时间不够放下全部条目时，会按这个时长分组同时显示，或一次性掠过。",
+				)}
+				configAtom={preRollMetadataLineDurationMsAtom}
+			/>
 		</>
 	);
 };

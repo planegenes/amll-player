@@ -1,7 +1,20 @@
 import type { LyricLine as CoreLyricLine } from "@applemusic-like-lyrics/core";
 
-/** 前奏元数据逐行展示时，每行最多展示的时间（毫秒） */
-export const PRE_ROLL_LINE_DURATION_MS = 400;
+/** 前奏元数据逐行展示时，每行的默认停留时间（毫秒） */
+export const DEFAULT_PRE_ROLL_LINE_DURATION_MS = 1000;
+/** 可配置的每行停留时间下限（毫秒） */
+export const PRE_ROLL_LINE_DURATION_MIN_MS = 100;
+/** 可配置的每行停留时间上限（毫秒） */
+export const PRE_ROLL_LINE_DURATION_MAX_MS = 5000;
+
+/**
+ * 每个元数据行的文本词持续时间（毫秒）
+ *
+ * 核心播放器在动态模式下会把一行拆成逐字元素，并用单词的起止时间驱动
+ * 横向扫光的遮罩动画。把文本词压到几乎瞬时，动画一开始就到底，
+ * 视觉上就退化成「逐行歌词」那样的整行直接高亮。
+ */
+const PRE_ROLL_TEXT_WORD_DURATION_MS = 1;
 
 /**
  * 不参与「前奏显示」勾选列表的元数据键
@@ -117,17 +130,32 @@ export function getFirstLyricStartTime(lines: CoreLyricLine[]): number {
 	return Math.max(0, firstStartTime);
 }
 
-/** 构造一行只包含单个单词的合成歌词行 */
+/**
+ * 构造一行合成歌词行
+ *
+ * 文本词只占 1ms（避开核心的逐字扫光动画），行尾额外附一个空白词，
+ * 用它把行的结束时间撑到 `endTime`（核心会以最后一个词的结束时间重置行的结束时间）。
+ */
 function createPreRollLine(
 	text: string,
 	startTime: number,
 	endTime: number,
 ): CoreLyricLine {
+	const textEndTime = Math.min(
+		startTime + PRE_ROLL_TEXT_WORD_DURATION_MS,
+		endTime,
+	);
 	return {
 		words: [
 			{
 				word: text,
 				startTime,
+				endTime: textEndTime,
+				obscene: false,
+			},
+			{
+				word: " ",
+				startTime: endTime,
 				endTime,
 				obscene: false,
 			},
@@ -164,44 +192,49 @@ function distributeIntoGroups(total: number, groupCount: number): number[][] {
 /**
  * 根据勾选的元数据生成插入到歌词列表前面的合成歌词行
  *
- * 规则：
- * - 条目总时长（条目数 × 400ms）不超过首行歌词开始时间时，逐条依次展示，每条 400ms；
- * - 超过时，按 `floor(首行歌词开始时间 / 400)` 分组，组内各条目使用相同的起止时间
- *   （即同时出现、一起滚动），每组仍占 400ms；
- * - 连一组 400ms 都分不出来（首行歌词开始时间 < 400ms）时，所有条目都从 0ms 开始，
+ * 规则（时长 `D` 来自设置，默认 1000ms）：
+ * - 条目总时长（条目数 × D）不超过首行歌词开始时间时，逐条依次展示，每条 D；
+ * - 超过时，按 `floor(首行歌词开始时间 / D)` 分组，组内各条目使用相同的起止时间
+ *   （即同时出现、一起滚动），每组仍占 D；
+ * - 连一组 D 都分不出来（首行歌词开始时间 < D）时，所有条目都从 0ms 开始，
  *   一次性掠过。
  *
  * @param entries 勾选后需要展示的「键 + 取值」（顺序即展示顺序）
  * @param firstLyricStartTime 首行歌词的开始时间（毫秒）
+ * @param durationMs 每行/每组的展示时长（毫秒），非法值回退到默认值
  * @param separator 键与值之间的分隔符
  */
 export function buildPreRollLyricLines(
 	entries: PreRollMetadataSelection[],
 	firstLyricStartTime: number,
+	durationMs: number = DEFAULT_PRE_ROLL_LINE_DURATION_MS,
 	separator = "：",
 ): CoreLyricLine[] {
 	if (entries.length === 0 || firstLyricStartTime <= 0) return [];
 
-	const neededDuration = entries.length * PRE_ROLL_LINE_DURATION_MS;
+	const lineDurationMs =
+		Number.isFinite(durationMs) && durationMs > 0
+			? durationMs
+			: DEFAULT_PRE_ROLL_LINE_DURATION_MS;
+
+	const neededDuration = entries.length * lineDurationMs;
 	if (neededDuration <= firstLyricStartTime) {
 		return entries.map((entry, index) =>
 			createPreRollLine(
 				formatPreRollMetadataText(entry.key, entry.value, separator),
-				index * PRE_ROLL_LINE_DURATION_MS,
-				(index + 1) * PRE_ROLL_LINE_DURATION_MS,
+				index * lineDurationMs,
+				(index + 1) * lineDurationMs,
 			),
 		);
 	}
 
-	const groupCount = Math.floor(
-		firstLyricStartTime / PRE_ROLL_LINE_DURATION_MS,
-	);
+	const groupCount = Math.floor(firstLyricStartTime / lineDurationMs);
 	if (groupCount <= 0) {
 		return entries.map((entry) =>
 			createPreRollLine(
 				formatPreRollMetadataText(entry.key, entry.value, separator),
 				0,
-				PRE_ROLL_LINE_DURATION_MS,
+				lineDurationMs,
 			),
 		);
 	}
@@ -209,8 +242,8 @@ export function buildPreRollLyricLines(
 	const lines: CoreLyricLine[] = [];
 	const groups = distributeIntoGroups(entries.length, groupCount);
 	for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
-		const startTime = groupIndex * PRE_ROLL_LINE_DURATION_MS;
-		const endTime = (groupIndex + 1) * PRE_ROLL_LINE_DURATION_MS;
+		const startTime = groupIndex * lineDurationMs;
+		const endTime = (groupIndex + 1) * lineDurationMs;
 		for (const entryIndex of groups[groupIndex] ?? []) {
 			const entry = entries[entryIndex];
 			if (!entry) continue;

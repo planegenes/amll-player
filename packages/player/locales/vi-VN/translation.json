@@ -420,6 +420,13 @@
 						"placeholder": "Nội dung"
 					}
 				},
+				"preRollMetadata": {
+					"subtitle": "Siêu dữ liệu phần dạo",
+					"lineDuration": {
+						"label": "Thời gian mỗi dòng",
+						"description": "Thời gian hiển thị từng dòng siêu dữ liệu đã chọn ở phần dạo (mặc định 1000 mili giây). Nếu phần dạo quá ngắn để chứa hết các mục, chúng sẽ được gom nhóm để hiển thị cùng lúc hoặc lướt qua một lần."
+					}
+				},
 				"romanizationMatch": {
 					"subtitle": "Khớp phiên âm theo từng chữ",
 					"fastTrackTolerance": {
@@ -576,7 +583,7 @@
 				"ttmlLyricTip": "Lời bài hát TTML có thể đồng thời chứa dữ liệu dịch và phiên âm",
 				"preRollMetadata": {
 					"label": "Siêu dữ liệu hiển thị trước khi có lời",
-					"tip": "Siêu dữ liệu được chọn sẽ cuộn từng dòng trước khi lời bài hát bắt đầu, mỗi dòng tối đa 400 mili giây; nếu phần dạo quá ngắn, các dòng sẽ được gom nhóm để hiển thị cùng lúc hoặc lướt qua một lần."
+					"tip": "Siêu dữ liệu được chọn sẽ hiển thị từng dòng trước khi lời bài hát bắt đầu; thời gian mỗi dòng có thể chỉnh trong \"Cài đặt → Nội dung lời → Siêu dữ liệu phần dạo\" (mặc định 1000 mili giây). Nếu phần dạo quá ngắn, các dòng sẽ được gom nhóm để hiển thị cùng lúc hoặc lướt qua một lần."
 				}
 			},
 			"metadata": {

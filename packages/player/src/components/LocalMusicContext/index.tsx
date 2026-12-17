@@ -43,6 +43,7 @@ import {
 	currentLyricAuthorsAtom,
 	currentSongWritersAtom,
 	enableMediaControlsAtom,
+	preRollMetadataLineDurationMsAtom,
 	preRollMetadataSelectionsAtom,
 	queueManagerAtom,
 } from "../../states/appAtoms.ts";
@@ -201,6 +202,7 @@ const LyricContext: FC = () => {
 	const setLyricAuthors = useSetAtom(currentLyricAuthorsAtom);
 	const setSongWriters = useSetAtom(currentSongWritersAtom);
 	const preRollSelections = useAtomValue(preRollMetadataSelectionsAtom);
+	const preRollLineDurationMs = useAtomValue(preRollMetadataLineDurationMsAtom);
 	const { data: song } = useDbQuery(
 		() => (musicId ? db.songs.get(musicId) : Promise.resolve(undefined)),
 		[musicId],
@@ -250,6 +252,7 @@ const LyricContext: FC = () => {
 		const preRollLines = buildPreRollLyricLines(
 			selectedPreRollItems,
 			getFirstLyricStartTime(lyricLines),
+			preRollLineDurationMs,
 			t("bottom_lyric.customInfoSeparator", "："),
 		);
 
@@ -276,6 +279,7 @@ const LyricContext: FC = () => {
 		hasLyrics,
 		metadata,
 		selectedPreRollEntries,
+		preRollLineDurationMs,
 		t,
 		setLyricLines,
 		setHideLyricView,

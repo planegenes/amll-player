@@ -4,7 +4,10 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import i18n from "../i18n";
-import type { PreRollMetadataSelection } from "../utils/lyric-pre-roll.ts";
+import {
+	DEFAULT_PRE_ROLL_LINE_DURATION_MS,
+	type PreRollMetadataSelection,
+} from "../utils/lyric-pre-roll.ts";
 import type { PlayQueueManager } from "../utils/play-queue-manager.ts";
 import type { PlaylistViewOptions } from "../utils/playlist-sort.ts";
 
@@ -238,6 +241,16 @@ export const customBottomInfoItemsAtom = atomWithStorage<
 export const preRollMetadataSelectionsAtom = atomWithStorage<
 	Record<string, PreRollMetadataSelection[]>
 >("amll-player.preRollMetadataSelections", {});
+
+/**
+ * 前奏元数据每行（每组）的展示时长（毫秒）
+ *
+ * 默认 1000ms。前奏时间不够放下所有条目时，按该值分组同时展示。
+ */
+export const preRollMetadataLineDurationMsAtom = atomWithStorage(
+	"amll-player.preRollMetadataLineDurationMs",
+	DEFAULT_PRE_ROLL_LINE_DURATION_MS,
+);
 
 /**
  * 逐字音译匹配：快速通道容差（毫秒）

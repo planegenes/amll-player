@@ -273,8 +273,9 @@ export const LyricTabContent: FC = () => {
 										<Callout.Root>
 											<Callout.Text>
 												<Trans i18nKey="page.song.lyric.preRollMetadata.tip">
-													勾选的元数据会在歌词开始前逐行滚动显示，每行最多停留
-													400 毫秒；前奏时间不足时会分组同时显示或一次性掠过。
+													{
+														"勾选的元数据会在歌词开始前逐行显示；每行停留时长可在「设置 → 歌词内容 → 前奏元数据」中调整（默认 1000 毫秒）。前奏时间不足时会分组同时显示或一次性掠过。"
+													}
 												</Trans>
 											</Callout.Text>
 										</Callout.Root>
