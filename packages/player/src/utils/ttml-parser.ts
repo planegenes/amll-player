@@ -328,9 +328,7 @@ function alignRomanization(
 		while (j < romanWords.length) {
 			const sub = romanWords[j];
 
-			if (
-				Math.abs(main.startTime - sub.startTime) <= fastTrackToleranceMs
-			) {
+			if (Math.abs(main.startTime - sub.startTime) <= fastTrackToleranceMs) {
 				main.romanWord = sub.text;
 				romanSearchStartIndex = j + 1;
 				isFastTrackMatched = true;

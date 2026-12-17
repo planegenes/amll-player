@@ -75,9 +75,7 @@ export const AMLLWrapper: FC = () => {
 							}
 							optimizeOptions={optimizeOptions}
 						/>
-						{cursorHidden && (
-							<div className={styles.cursorHiddenOverlay} />
-						)}
+						{cursorHidden && <div className={styles.cursorHiddenOverlay} />}
 					</div>
 				</ContextMenu.Trigger>
 				<AMLLContextMenuContent />

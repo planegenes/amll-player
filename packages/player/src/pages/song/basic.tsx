@@ -3,13 +3,7 @@ import { CopyIcon } from "@radix-ui/react-icons";
 import { Button, Code, DataList, Flex, IconButton } from "@radix-ui/themes";
 import { open } from "@tauri-apps/plugin-dialog";
 import { platform } from "@tauri-apps/plugin-os";
-import {
-	type FC,
-	useCallback,
-	useContext,
-	useEffect,
-	useState,
-} from "react";
+import { type FC, useCallback, useContext, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 import { db } from "../../utils/db-client.ts";

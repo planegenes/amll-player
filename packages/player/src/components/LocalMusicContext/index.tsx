@@ -323,15 +323,15 @@ export const LocalMusicContext: FC = () => {
 
 				if (songFromDb.coverPath) {
 					const coverPath = songFromDb.coverPath;
-					if (coverPath.startsWith("http://") || coverPath.startsWith("https://")) {
+					if (
+						coverPath.startsWith("http://") ||
+						coverPath.startsWith("https://")
+					) {
 						store.set(musicCoverAtom, coverPath);
 					} else {
 						store.set(musicCoverAtom, convertFileSrc(coverPath));
 					}
-					store.set(
-						musicCoverIsVideoAtom,
-						coverPath.endsWith(".mp4"),
-					);
+					store.set(musicCoverIsVideoAtom, coverPath.endsWith(".mp4"));
 				} else {
 					store.set(
 						musicCoverAtom,

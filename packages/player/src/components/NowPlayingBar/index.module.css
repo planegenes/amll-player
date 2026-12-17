@@ -64,6 +64,22 @@
 		pointer-events: none;
 	}
 
+	&::before {
+		pointer-events: none;
+		border-radius: 6px;
+		box-shadow: inset 0 0 0 1px #504e4e25;
+		content: "";
+		display: block;
+		position: absolute;
+		width: var(--cover-button-size);
+		height: var(--cover-button-size);
+		margin-top: calc(var(--cover-button-size) / -2);
+		transition:
+			background-color 0.2s ease,
+			backdrop-filter 0.2s ease;
+		background: rgba(100, 100, 100, 0.1);
+	}
+
 	&:hover {
 		.lyricIconButton {
 			opacity: 1;
@@ -85,21 +101,5 @@
 		&::before {
 			background-color: #0006;
 		}
-	}
-
-	&::before {
-		pointer-events: none;
-		border-radius: 6px;
-		box-shadow: inset 0 0 0 1px #504e4e25;
-		content: "";
-		display: block;
-		position: absolute;
-		width: var(--cover-button-size);
-		height: var(--cover-button-size);
-		margin-top: calc(var(--cover-button-size) / -2);
-		transition:
-			background-color 0.2s ease,
-			backdrop-filter 0.2s ease;
-		background: rgba(100, 100, 100, 0.1);
 	}
 }

@@ -33,6 +33,7 @@ import {
 	VerticalCoverLayout,
 	verticalCoverLayoutAtom,
 } from "@applemusic-like-lyrics/react-full";
+import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import {
 	Avatar,
 	Box,
@@ -55,7 +56,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
-import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import { atom, useAtom, useAtomValue, type WritableAtom } from "jotai";
 import { loadable } from "jotai/utils";
 import React, {
@@ -78,8 +78,8 @@ import {
 	bottomLyricAuthorLabelAtom,
 	bottomLyricDisplayModeAtom,
 	bottomLyricWriterLabelAtom,
-	CustomBottomInfoType,
 	type CustomBottomInfoItem,
+	CustomBottomInfoType,
 	customBottomInfoItemsAtom,
 	DarkMode,
 	darkModeAtom,
@@ -159,8 +159,10 @@ const SwitchSettings: FC<
 
 /** 文本类型的设置项：输入内容直接写入 atom，留空时的语义由使用方决定 */
 const TextSettings: FC<
-	{ configAtom: WritableAtom<string, [string], void>; placeholder?: string } &
-		React.ComponentProps<typeof SettingEntry>
+	{
+		configAtom: WritableAtom<string, [string], void>;
+		placeholder?: string;
+	} & React.ComponentProps<typeof SettingEntry>
 > = ({ label, description, configAtom, placeholder }) => {
 	const [value, setValue] = useAtom(configAtom);
 	return (
@@ -548,10 +550,7 @@ const CustomBottomInfoSettings: FC = () => {
 				</Flex>
 				<Button variant="soft" onClick={addItem}>
 					<PlusIcon />
-					{t(
-						"page.settings.lyricContent.customBottomInfo.add",
-						"添加一项",
-					)}
+					{t("page.settings.lyricContent.customBottomInfo.add", "添加一项")}
 				</Button>
 			</Flex>
 			{items.length === 0 && (
@@ -1562,13 +1561,13 @@ const ContributorsSection: FC = () => {
 					if (Array.isArray(data)) {
 						const list: Contributor[] = data
 							.filter(
-								(item: any) =>
+								(item) =>
 									item.login &&
 									item.login !== "type-bot" &&
 									item.type !== "Bot" &&
 									!item.login.endsWith("[bot]"),
 							)
-							.map((item: any) => ({
+							.map((item) => ({
 								id: item.id,
 								login: item.login,
 								avatar: item.avatar_url || "",
@@ -1636,9 +1635,7 @@ const ContributorsSection: FC = () => {
 
 	return (
 		<Box my="4">
-			<SubTitle my="2">
-				{t("page.about.contributorsTitle", "贡献者")}
-			</SubTitle>
+			<SubTitle my="2">{t("page.about.contributorsTitle", "贡献者")}</SubTitle>
 			<Grid
 				style={{ gridTemplateColumns: "repeat(auto-fill, minmax(20rem, 1fr))" }}
 				gap="3"

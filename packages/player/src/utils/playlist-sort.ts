@@ -139,7 +139,5 @@ export function sortPlaylistSongs(
 			return compareText(a.label, b.label);
 		});
 
-	return orderedGroups.flatMap(({ group }) =>
-		group.map((entry) => entry.song),
-	);
+	return orderedGroups.flatMap(({ group }) => group.map((entry) => entry.song));
 }

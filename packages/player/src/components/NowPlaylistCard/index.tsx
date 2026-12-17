@@ -72,7 +72,8 @@ const PlaylistSongItem: FC<
 	const musicPlaying = useAtomValue(musicPlayingAtom);
 
 	const cover = song.coverPath
-		? song.coverPath.startsWith("http://") || song.coverPath.startsWith("https://")
+		? song.coverPath.startsWith("http://") ||
+			song.coverPath.startsWith("https://")
 			? song.coverPath
 			: convertFileSrc(song.coverPath)
 		: "";

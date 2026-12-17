@@ -139,6 +139,7 @@ export const ExtensionTab: FC = () => {
 						{meta.loadResult === ExtensionLoadResult.Loadable && (
 							<Flex flexGrow="1" direction="column" justify="center">
 								<Text weight="bold">
+									{/* biome-ignore lint/suspicious/noExplicitAny: 扩展的 i18n 命名空间是动态注册的，不在静态 resources 类型里 */}
 									{t("name", meta.id, { ns: meta.id as any })}
 								</Text>
 								<Text size="2">{meta.id}</Text>
@@ -147,6 +148,7 @@ export const ExtensionTab: FC = () => {
 						{meta.loadResult === ExtensionLoadResult.Disabled && (
 							<Flex flexGrow="1" direction="column" justify="center">
 								<Text weight="bold">
+									{/* biome-ignore lint/suspicious/noExplicitAny: 扩展的 i18n 命名空间是动态注册的，不在静态 resources 类型里 */}
 									{t("name", meta.id, { ns: meta.id as any })}
 								</Text>
 								<Text size="2">{meta.id}</Text>

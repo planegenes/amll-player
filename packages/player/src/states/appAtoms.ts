@@ -225,10 +225,9 @@ export interface CustomBottomInfoItem {
 }
 
 /** 追加在歌词底部信息下方的自定义显示信息，每一项独占一行 */
-export const customBottomInfoItemsAtom = atomWithStorage<CustomBottomInfoItem[]>(
-	"amll-player.customBottomInfoItems",
-	[],
-);
+export const customBottomInfoItemsAtom = atomWithStorage<
+	CustomBottomInfoItem[]
+>("amll-player.customBottomInfoItems", []);
 
 /**
  * 「前奏显示元数据」中用户勾选的元数据键

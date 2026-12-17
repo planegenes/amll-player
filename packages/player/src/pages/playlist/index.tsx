@@ -823,10 +823,7 @@ export const Component: FC = () => {
 					ref={playlistViewRef}
 				>
 					{playlist?.songIds && (
-						<ViewportList
-							items={displaySongIds}
-							viewportRef={playlistViewRef}
-						>
+						<ViewportList items={displaySongIds} viewportRef={playlistViewRef}>
 							{(songId, index) => (
 								<PlaylistSongCard
 									key={`playlist-song-card-${songId}`}
@@ -1145,16 +1142,10 @@ export const Component: FC = () => {
 										)}
 									</Select.Item>
 									<Select.Item value="songAlbum">
-										{t(
-											"page.playlist.sortAndGroup.sortKey.songAlbum",
-											"专辑",
-										)}
+										{t("page.playlist.sortAndGroup.sortKey.songAlbum", "专辑")}
 									</Select.Item>
 									<Select.Item value="fileName">
-										{t(
-											"page.playlist.sortAndGroup.sortKey.fileName",
-											"文件名",
-										)}
+										{t("page.playlist.sortAndGroup.sortKey.fileName", "文件名")}
 									</Select.Item>
 									<Select.Item value="duration">
 										{t(
