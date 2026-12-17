@@ -219,14 +219,16 @@
 - 播放侧只用应用层状态：向 `musicLyricLinesAtom` 前置合成歌词行，由核心播放器按普通歌词行滚动。
 
 **方案**：
-- 新增 `utils/lyric-pre-roll.ts`（纯函数）：`getPreRollMetadataItems()` 过滤候选元数据、
-  `formatPreRollMetadataText()` 生成 `键：值, 值` 文本、`getFirstLyricStartTime()` 取首行开始时间、
+- 新增 `utils/lyric-pre-roll.ts`（纯函数）：`getPreRollMetadataGroups()` 按键分组过滤候选元数据、
+  `isPreRollValueSelected()` / `pickSelectedPreRollEntries()` 处理「键 + 取值」的勾选与排序、
+  `formatPreRollMetadataText()` 生成 `键：值` 文本、`getFirstLyricStartTime()` 取首行开始时间、
   `buildPreRollLyricLines()` 按 400ms 规则生成合成歌词行；
 - 过滤掉的 key：`ncmMusicId`、`qqMusicId`、`spotifyId`、`appleMusicId`、`isrc`、`songwriters`、
   `ttmlAuthorGithub`、`ttmlAuthorGithubLogin`、`musicName`、`artists`、`album`、`language`、`timingMode`；
-- 勾选状态：新增 `preRollMetadataKeysAtom`（`atomWithStorage`，按歌曲 ID 存勾选的 key 数组），
-  不改 songs 表、不做 Rust 迁移；默认全部不勾选；
-- 歌曲详情页 → 歌词标签页：保存为 TTML 后按已写入的 `song.lyric` 解析候选元数据，渲染勾选框列表；
+- 勾选状态：新增 `preRollMetadataSelectionsAtom`（`atomWithStorage`，按歌曲 ID 存勾选的
+  `{ key, value }[]`），不改 songs 表、不做 Rust 迁移；默认全部不勾选；
+- 歌曲详情页 → 歌词标签页：保存为 TTML 后按已写入的 `song.lyric` 解析候选元数据，渲染**二级列表**：
+  一级显示键（不带勾选框），二级逐个取值带勾选框；该键只有一个取值时键与取值合并成一行并带勾选框；
 - 播放侧 `LocalMusicContext` 的 `LyricContext`：把勾选条目生成的合成行插到歌词列表最前面；
 - 时长规则：条目总时长 `N × 400ms` 不超过首行歌词开始时间时逐条各占 400ms；
   否则按 `floor(首行歌词开始时间 / 400)` 分组，组内各条目共用同一 `startTime/endTime`（同时滚动），
@@ -236,9 +238,10 @@
 **涉及文件**：`utils/lyric-pre-roll.ts`（新增）、`states/appAtoms.ts`、
 `components/LocalMusicContext/index.tsx`、`pages/song/lyric.tsx`、`locales/*/translation.json`
 
-**验证**：给歌曲写入含自定义 `<amll:meta>` 的 TTML → 歌词页出现勾选列表且默认全不勾；
-勾选后播放，前奏里逐行滚动出现；前奏较短（如 1 秒）且选了 4 条时分为 2 组同时滚动；
-首行歌词 < 400ms 时一次性掠过；不勾选任何项时行为与原来完全一致。
+**验证**：给歌曲写入含自定义 `<amll:meta>` 的 TTML（同一键多个取值 + 单取值键）→ 歌词页出现二级列表、
+默认全部不勾选、多取值键的一级行没有勾选框；勾选后播放，前奏里逐行滚动出现「键：值」；
+前奏较短（如 1 秒）且选了 4 条时分为 2 组同时滚动；首行歌词 < 400ms 时一次性掠过；
+不勾选任何项时行为与原来完全一致。
 
 ---
 

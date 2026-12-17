@@ -28,39 +28,83 @@ export const PRE_ROLL_EXCLUDED_METADATA_KEYS: ReadonlySet<string> = new Set([
 	"timingMode",
 ]);
 
-export interface PreRollMetadataItem {
+/** 一个键及其所有取值（键相同即合并为一组） */
+export interface PreRollMetadataGroup {
 	key: string;
 	values: string[];
 }
 
+/** 用户勾选的一条元数据（勾选粒度是「键 + 取值」） */
+export interface PreRollMetadataSelection {
+	key: string;
+	value: string;
+}
+
 /**
- * 从 TTML 元数据表中筛出可以在前奏展示的条目
+ * 从 TTML 元数据表中筛出可以在前奏展示的分组
+ *
+ * 同一个键的多个取值已由解析器合并在同一项的 values 里。
  *
  * @param metadata `handleTTMLParsing` 返回的 `[键, 值数组]` 元数据列表
  */
-export function getPreRollMetadataItems(
+export function getPreRollMetadataGroups(
 	metadata: [string, string[]][] | undefined,
-): PreRollMetadataItem[] {
+): PreRollMetadataGroup[] {
 	if (!metadata || metadata.length === 0) return [];
 
-	const items: PreRollMetadataItem[] = [];
+	const groups: PreRollMetadataGroup[] = [];
 	for (const [key, values] of metadata) {
 		if (PRE_ROLL_EXCLUDED_METADATA_KEYS.has(key)) continue;
 		const cleanedValues = values
 			.map((value) => value.trim())
 			.filter((value) => value.length > 0);
 		if (cleanedValues.length === 0) continue;
-		items.push({ key, values: cleanedValues });
+		groups.push({ key, values: cleanedValues });
 	}
-	return items;
+	return groups;
 }
 
-/** 把一条元数据格式化为一行文字，如 `作词：张三, 李四` */
+/** 判断某条「键 + 取值」是否已勾选 */
+export function isPreRollValueSelected(
+	selections: PreRollMetadataSelection[] | undefined,
+	key: string,
+	value: string,
+): boolean {
+	if (!selections || selections.length === 0) return false;
+	return selections.some(
+		(selection) => selection.key === key && selection.value === value,
+	);
+}
+
+/**
+ * 按 TTML 中的顺序，挑出已勾选且仍然存在的「键 + 取值」
+ *
+ * 传入的勾选状态可能是旧 TTML 遗留的，这里只会保留分组里真实存在的取值。
+ */
+export function pickSelectedPreRollEntries(
+	groups: PreRollMetadataGroup[],
+	selections: PreRollMetadataSelection[] | undefined,
+): PreRollMetadataSelection[] {
+	if (!selections || selections.length === 0) return [];
+
+	const entries: PreRollMetadataSelection[] = [];
+	for (const group of groups) {
+		for (const value of group.values) {
+			if (isPreRollValueSelected(selections, group.key, value)) {
+				entries.push({ key: group.key, value });
+			}
+		}
+	}
+	return entries;
+}
+
+/** 把一条「键 + 取值」格式化为一行文字，如 `作词：张三` */
 export function formatPreRollMetadataText(
-	item: PreRollMetadataItem,
+	key: string,
+	value: string,
 	separator = "：",
 ): string {
-	return `${item.key}${separator}${item.values.join(", ")}`;
+	return `${key}${separator}${value}`;
 }
 
 /** 取首行歌词的开始时间（毫秒）；没有歌词行时返回 0 */
@@ -127,22 +171,22 @@ function distributeIntoGroups(total: number, groupCount: number): number[][] {
  * - 连一组 400ms 都分不出来（首行歌词开始时间 < 400ms）时，所有条目都从 0ms 开始，
  *   一次性掠过。
  *
- * @param items 勾选后需要展示的元数据条目（顺序即展示顺序）
+ * @param entries 勾选后需要展示的「键 + 取值」（顺序即展示顺序）
  * @param firstLyricStartTime 首行歌词的开始时间（毫秒）
  * @param separator 键与值之间的分隔符
  */
 export function buildPreRollLyricLines(
-	items: PreRollMetadataItem[],
+	entries: PreRollMetadataSelection[],
 	firstLyricStartTime: number,
 	separator = "：",
 ): CoreLyricLine[] {
-	if (items.length === 0 || firstLyricStartTime <= 0) return [];
+	if (entries.length === 0 || firstLyricStartTime <= 0) return [];
 
-	const neededDuration = items.length * PRE_ROLL_LINE_DURATION_MS;
+	const neededDuration = entries.length * PRE_ROLL_LINE_DURATION_MS;
 	if (neededDuration <= firstLyricStartTime) {
-		return items.map((item, index) =>
+		return entries.map((entry, index) =>
 			createPreRollLine(
-				formatPreRollMetadataText(item, separator),
+				formatPreRollMetadataText(entry.key, entry.value, separator),
 				index * PRE_ROLL_LINE_DURATION_MS,
 				(index + 1) * PRE_ROLL_LINE_DURATION_MS,
 			),
@@ -153,9 +197,9 @@ export function buildPreRollLyricLines(
 		firstLyricStartTime / PRE_ROLL_LINE_DURATION_MS,
 	);
 	if (groupCount <= 0) {
-		return items.map((item) =>
+		return entries.map((entry) =>
 			createPreRollLine(
-				formatPreRollMetadataText(item, separator),
+				formatPreRollMetadataText(entry.key, entry.value, separator),
 				0,
 				PRE_ROLL_LINE_DURATION_MS,
 			),
@@ -163,16 +207,16 @@ export function buildPreRollLyricLines(
 	}
 
 	const lines: CoreLyricLine[] = [];
-	const groups = distributeIntoGroups(items.length, groupCount);
+	const groups = distributeIntoGroups(entries.length, groupCount);
 	for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
 		const startTime = groupIndex * PRE_ROLL_LINE_DURATION_MS;
 		const endTime = (groupIndex + 1) * PRE_ROLL_LINE_DURATION_MS;
-		for (const itemIndex of groups[groupIndex] ?? []) {
-			const item = items[itemIndex];
-			if (!item) continue;
+		for (const entryIndex of groups[groupIndex] ?? []) {
+			const entry = entries[entryIndex];
+			if (!entry) continue;
 			lines.push(
 				createPreRollLine(
-					formatPreRollMetadataText(item, separator),
+					formatPreRollMetadataText(entry.key, entry.value, separator),
 					startTime,
 					endTime,
 				),

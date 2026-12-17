@@ -4,6 +4,7 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import i18n from "../i18n";
+import type { PreRollMetadataSelection } from "../utils/lyric-pre-roll.ts";
 import type { PlayQueueManager } from "../utils/play-queue-manager.ts";
 import type { PlaylistViewOptions } from "../utils/playlist-sort.ts";
 
@@ -230,13 +231,13 @@ export const customBottomInfoItemsAtom = atomWithStorage<
 >("amll-player.customBottomInfoItems", []);
 
 /**
- * 「前奏显示元数据」中用户勾选的元数据键
+ * 「前奏显示元数据」中用户勾选的条目（粒度为「键 + 取值」）
  *
  * 按歌曲 ID 存储；勾选的元数据会在歌词开始前逐行滚动显示。
  */
-export const preRollMetadataKeysAtom = atomWithStorage<
-	Record<string, string[]>
->("amll-player.preRollMetadataKeys", {});
+export const preRollMetadataSelectionsAtom = atomWithStorage<
+	Record<string, PreRollMetadataSelection[]>
+>("amll-player.preRollMetadataSelections", {});
 
 /**
  * 逐字音译匹配：快速通道容差（毫秒）

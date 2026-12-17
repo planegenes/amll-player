@@ -23,11 +23,13 @@ import {
 import { Trans, useTranslation } from "react-i18next";
 import { ExtensionInjectPoint } from "../../components/ExtensionInjectPoint/index.tsx";
 import { TTMLImportDialog } from "../../components/TTMLImportDialog/index.tsx";
-import { preRollMetadataKeysAtom } from "../../states/appAtoms.ts";
+import { preRollMetadataSelectionsAtom } from "../../states/appAtoms.ts";
 import { db } from "../../utils/db-client.ts";
 import {
 	formatPreRollMetadataText,
-	getPreRollMetadataItems,
+	getPreRollMetadataGroups,
+	isPreRollValueSelected,
+	type PreRollMetadataSelection,
 } from "../../utils/lyric-pre-roll.ts";
 import { handleTTMLParsing } from "../../utils/ttml-parser.ts";
 import { getLyricFormatFromExtension, Option } from "./common.tsx";
@@ -39,37 +41,45 @@ export const LyricTabContent: FC = () => {
 	const [lyricContent, setLyricContent] = useState("");
 	const [translatedLyricContent, setTranslatedLyricContent] = useState("");
 	const [romanLyricContent, setRomanLyricContent] = useState("");
-	const [preRollKeysMap, setPreRollKeysMap] = useAtom(preRollMetadataKeysAtom);
+	const [preRollSelectionsMap, setPreRollSelectionsMap] = useAtom(
+		preRollMetadataSelectionsAtom,
+	);
 	const { t } = useTranslation();
 
-	// 从已写入数据库的 TTML 中解析可选的元数据列表
-	const preRollCandidates = useMemo(() => {
+	// 从已写入数据库的 TTML 中解析可选的元数据分组（同一个键的取值合并在同一组）
+	const preRollGroups = useMemo(() => {
 		if (song?.lyricFormat !== "ttml" || !song.lyric) return [];
 		try {
-			return getPreRollMetadataItems(handleTTMLParsing(song.lyric).metadata);
+			return getPreRollMetadataGroups(handleTTMLParsing(song.lyric).metadata);
 		} catch (e) {
 			console.warn("解析 TTML 元数据失败", e);
 			return [];
 		}
 	}, [song?.lyric, song?.lyricFormat]);
 
-	const selectedPreRollKeys = song ? (preRollKeysMap[song.id] ?? []) : [];
+	const selectedPreRollEntries = song
+		? (preRollSelectionsMap[song.id] ?? [])
+		: [];
 
-	const togglePreRollKey = useCallback(
-		(key: string, checked: boolean) => {
+	const togglePreRollValue = useCallback(
+		(key: string, value: string, checked: boolean) => {
 			if (!song) return;
-			setPreRollKeysMap((prev) => {
+			setPreRollSelectionsMap((prev) => {
 				const current = prev[song.id] ?? [];
-				let nextKeys: string[];
+				let nextSelections: PreRollMetadataSelection[];
 				if (checked) {
-					nextKeys = current.includes(key) ? current : [...current, key];
+					nextSelections = isPreRollValueSelected(current, key, value)
+						? current
+						: [...current, { key, value }];
 				} else {
-					nextKeys = current.filter((v) => v !== key);
+					nextSelections = current.filter(
+						(entry) => !(entry.key === key && entry.value === value),
+					);
 				}
-				return { ...prev, [song.id]: nextKeys };
+				return { ...prev, [song.id]: nextSelections };
 			});
 		},
-		[song, setPreRollKeysMap],
+		[song, setPreRollSelectionsMap],
 	);
 
 	useLayoutEffect(() => {
@@ -252,7 +262,7 @@ export const LyricTabContent: FC = () => {
 										</Trans>
 									</Callout.Text>
 								</Callout.Root>
-								{preRollCandidates.length > 0 && (
+								{preRollGroups.length > 0 && (
 									<Box>
 										<Text as="div" size="2" weight="medium" mb="2">
 											{t(
@@ -269,22 +279,72 @@ export const LyricTabContent: FC = () => {
 											</Callout.Text>
 										</Callout.Root>
 										<Flex direction="column" gap="2" mt="2">
-											{preRollCandidates.map((item) => (
-												<Text as="label" size="2" key={item.key}>
-													<Flex gap="2" align="center">
-														<Checkbox
-															checked={selectedPreRollKeys.includes(item.key)}
-															onCheckedChange={(checked) =>
-																togglePreRollKey(item.key, !!checked)
-															}
-														/>
-														{formatPreRollMetadataText(
-															item,
-															t("bottom_lyric.customInfoSeparator", "："),
-														)}
-													</Flex>
-												</Text>
-											))}
+											{preRollGroups.map((group) => {
+												// 只有一个取值时，键与取值合并成一行显示
+												if (group.values.length === 1) {
+													const value = group.values[0];
+													return (
+														<Text as="label" size="2" key={group.key}>
+															<Flex gap="2" align="center">
+																<Checkbox
+																	checked={isPreRollValueSelected(
+																		selectedPreRollEntries,
+																		group.key,
+																		value,
+																	)}
+																	onCheckedChange={(checked) =>
+																		togglePreRollValue(
+																			group.key,
+																			value,
+																			!!checked,
+																		)
+																	}
+																/>
+																{formatPreRollMetadataText(
+																	group.key,
+																	value,
+																	t("bottom_lyric.customInfoSeparator", "："),
+																)}
+															</Flex>
+														</Text>
+													);
+												}
+												// 多个取值时，一级显示键（不带勾选框），二级逐个取值带勾选框
+												return (
+													<Box key={group.key}>
+														<Text as="div" size="2" weight="medium">
+															{group.key}
+														</Text>
+														<Flex direction="column" gap="2" mt="1" ml="4">
+															{group.values.map((value, index) => (
+																<Text
+																	as="label"
+																	size="2"
+																	key={`${group.key}-${value}-${index}`}
+																>
+																	<Flex gap="2" align="center">
+																		<Checkbox
+																			checked={isPreRollValueSelected(
+																				selectedPreRollEntries,
+																				group.key,
+																				value,
+																			)}
+																			onCheckedChange={(checked) =>
+																				togglePreRollValue(
+																					group.key,
+																					value,
+																					!!checked,
+																				)
+																			}
+																		/>
+																		{value}
+																	</Flex>
+																</Text>
+															))}
+														</Flex>
+													</Box>
+												);
+											})}
 										</Flex>
 									</Box>
 								)}

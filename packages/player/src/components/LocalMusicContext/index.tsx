@@ -43,7 +43,7 @@ import {
 	currentLyricAuthorsAtom,
 	currentSongWritersAtom,
 	enableMediaControlsAtom,
-	preRollMetadataKeysAtom,
+	preRollMetadataSelectionsAtom,
 	queueManagerAtom,
 } from "../../states/appAtoms.ts";
 import { db } from "../../utils/db-client.ts";
@@ -51,7 +51,8 @@ import { SyncStatus, syncLyrics } from "../../utils/lyric-db-api.ts";
 import {
 	buildPreRollLyricLines,
 	getFirstLyricStartTime,
-	getPreRollMetadataItems,
+	getPreRollMetadataGroups,
+	pickSelectedPreRollEntries,
 } from "../../utils/lyric-pre-roll.ts";
 import { PlayQueueManager } from "../../utils/play-queue-manager.ts";
 import {
@@ -199,7 +200,7 @@ const LyricContext: FC = () => {
 	const setHideLyricView = useSetAtom(hideLyricViewAtom);
 	const setLyricAuthors = useSetAtom(currentLyricAuthorsAtom);
 	const setSongWriters = useSetAtom(currentSongWritersAtom);
-	const preRollMetadataKeys = useAtomValue(preRollMetadataKeysAtom);
+	const preRollSelections = useAtomValue(preRollMetadataSelectionsAtom);
 	const { data: song } = useDbQuery(
 		() => (musicId ? db.songs.get(musicId) : Promise.resolve(undefined)),
 		[musicId],
@@ -236,15 +237,15 @@ const LyricContext: FC = () => {
 		song?.romanLrc ?? undefined,
 	);
 
-	const selectedPreRollKeys = musicId
-		? preRollMetadataKeys[musicId]
+	const selectedPreRollEntries = musicId
+		? preRollSelections[musicId]
 		: undefined;
 
 	useEffect(() => {
 		// 勾选的元数据会作为合成歌词行插到首行歌词之前，在「前奏」里逐行滚动显示
-		const selectedKeySet = new Set(selectedPreRollKeys ?? []);
-		const selectedPreRollItems = getPreRollMetadataItems(metadata).filter(
-			(item) => selectedKeySet.has(item.key),
+		const selectedPreRollItems = pickSelectedPreRollEntries(
+			getPreRollMetadataGroups(metadata),
+			selectedPreRollEntries,
 		);
 		const preRollLines = buildPreRollLyricLines(
 			selectedPreRollItems,
@@ -274,7 +275,7 @@ const LyricContext: FC = () => {
 		lyricLines,
 		hasLyrics,
 		metadata,
-		selectedPreRollKeys,
+		selectedPreRollEntries,
 		t,
 		setLyricLines,
 		setHideLyricView,
