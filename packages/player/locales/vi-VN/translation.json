@@ -573,7 +573,11 @@
 				"romanLyricDataTip": "Vui lòng cung cấp dữ liệu lời bài hát định dạng LyRiC (lrc), sẽ được ghép với các văn bản gốc gần giống theo dấu thời gian để thành bản dịch.",
 				"translationLyricData": "Dữ liệu lời bài hát dịch",
 				"translationLyricDataTip": "Vui lòng cung cấp dữ liệu lời bài hát định dạng LyRiC (lrc), sẽ được ghép với các văn bản gốc gần giống theo dấu thời gian",
-				"ttmlLyricTip": "Lời bài hát TTML có thể đồng thời chứa dữ liệu dịch và phiên âm"
+				"ttmlLyricTip": "Lời bài hát TTML có thể đồng thời chứa dữ liệu dịch và phiên âm",
+				"preRollMetadata": {
+					"label": "Siêu dữ liệu hiển thị trước khi có lời",
+					"tip": "Siêu dữ liệu được chọn sẽ cuộn từng dòng trước khi lời bài hát bắt đầu, mỗi dòng tối đa 400 mili giây; nếu phần dạo quá ngắn, các dòng sẽ được gom nhóm để hiển thị cùng lúc hoặc lướt qua một lần."
+				}
 			},
 			"metadata": {
 				"changeCoverToImageOrVideo": "Thay đổi bìa thành bìa hình ảnh/ bìa video",

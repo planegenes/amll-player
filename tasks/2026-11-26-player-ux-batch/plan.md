@@ -21,6 +21,7 @@
 | 7 | 音质检测：新增广义标准 Hi-Res 档 | 已完成 | `feat(player): …` |
 | 8 | 追加：当前播放列表支持同一首歌重复出现 | 已完成 | `feat(player): …` |
 | 9 | 追加：歌词底部信息新增两种顺序的「优先同时显示」 | 已完成 | `feat(player): …` |
+| 10 | 追加：歌曲详情页勾选 TTML 元数据，前奏逐行滚动显示 | 已完成 | `feat(player): …` |
 
 ---
 
@@ -207,6 +208,37 @@
 
 **验证**：两个「优先同时显示」选项分别让歌词作者 / 创作者排在上方，各自都是两行；
 只有歌词作者或只有创作者时只显示一行；切回其他选项行为不变。
+
+---
+
+## 10. 追加：歌曲详情页勾选 TTML 元数据，前奏逐行滚动显示
+
+**评估**：两个前提都成立，改动不涉及 `@applemusic-like-lyrics/*` 任何包，也不需要新写 XML 解析：
+- 解析复用 `utils/ttml-parser.ts` 的 `handleTTMLParsing()`，它已返回 `metadata: [键, 值数组][]`
+  （含 `rawProperties` 自定义键）；
+- 播放侧只用应用层状态：向 `musicLyricLinesAtom` 前置合成歌词行，由核心播放器按普通歌词行滚动。
+
+**方案**：
+- 新增 `utils/lyric-pre-roll.ts`（纯函数）：`getPreRollMetadataItems()` 过滤候选元数据、
+  `formatPreRollMetadataText()` 生成 `键：值, 值` 文本、`getFirstLyricStartTime()` 取首行开始时间、
+  `buildPreRollLyricLines()` 按 400ms 规则生成合成歌词行；
+- 过滤掉的 key：`ncmMusicId`、`qqMusicId`、`spotifyId`、`appleMusicId`、`isrc`、`songwriters`、
+  `ttmlAuthorGithub`、`ttmlAuthorGithubLogin`、`musicName`、`artists`、`album`、`language`、`timingMode`；
+- 勾选状态：新增 `preRollMetadataKeysAtom`（`atomWithStorage`，按歌曲 ID 存勾选的 key 数组），
+  不改 songs 表、不做 Rust 迁移；默认全部不勾选；
+- 歌曲详情页 → 歌词标签页：保存为 TTML 后按已写入的 `song.lyric` 解析候选元数据，渲染勾选框列表；
+- 播放侧 `LocalMusicContext` 的 `LyricContext`：把勾选条目生成的合成行插到歌词列表最前面；
+- 时长规则：条目总时长 `N × 400ms` 不超过首行歌词开始时间时逐条各占 400ms；
+  否则按 `floor(首行歌词开始时间 / 400)` 分组，组内各条目共用同一 `startTime/endTime`（同时滚动），
+  每组 400ms；连一组都分不出来（首行 < 400ms）时全部从 0ms 开始一次性掠过；
+- 分组均匀分配：`N % G` 的余数条目从前往后每组多分一个。
+
+**涉及文件**：`utils/lyric-pre-roll.ts`（新增）、`states/appAtoms.ts`、
+`components/LocalMusicContext/index.tsx`、`pages/song/lyric.tsx`、`locales/*/translation.json`
+
+**验证**：给歌曲写入含自定义 `<amll:meta>` 的 TTML → 歌词页出现勾选列表且默认全不勾；
+勾选后播放，前奏里逐行滚动出现；前奏较短（如 1 秒）且选了 4 条时分为 2 组同时滚动；
+首行歌词 < 400ms 时一次性掠过；不勾选任何项时行为与原来完全一致。
 
 ---
 

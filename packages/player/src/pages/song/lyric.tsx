@@ -1,18 +1,35 @@
-import { Button, Callout, Flex, Select, TextArea } from "@radix-ui/themes";
+import {
+	Box,
+	Button,
+	Callout,
+	Checkbox,
+	Flex,
+	Select,
+	Text,
+	TextArea,
+} from "@radix-ui/themes";
 import { listen, TauriEvent } from "@tauri-apps/api/event";
 import { readTextFile } from "@tauri-apps/plugin-fs";
+import { useAtom } from "jotai";
 import {
 	type FC,
 	useCallback,
 	useContext,
 	useEffect,
 	useLayoutEffect,
+	useMemo,
 	useState,
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ExtensionInjectPoint } from "../../components/ExtensionInjectPoint/index.tsx";
 import { TTMLImportDialog } from "../../components/TTMLImportDialog/index.tsx";
+import { preRollMetadataKeysAtom } from "../../states/appAtoms.ts";
 import { db } from "../../utils/db-client.ts";
+import {
+	formatPreRollMetadataText,
+	getPreRollMetadataItems,
+} from "../../utils/lyric-pre-roll.ts";
+import { handleTTMLParsing } from "../../utils/ttml-parser.ts";
 import { getLyricFormatFromExtension, Option } from "./common.tsx";
 import { SongContext } from "./song-ctx.ts";
 
@@ -22,7 +39,38 @@ export const LyricTabContent: FC = () => {
 	const [lyricContent, setLyricContent] = useState("");
 	const [translatedLyricContent, setTranslatedLyricContent] = useState("");
 	const [romanLyricContent, setRomanLyricContent] = useState("");
+	const [preRollKeysMap, setPreRollKeysMap] = useAtom(preRollMetadataKeysAtom);
 	const { t } = useTranslation();
+
+	// 从已写入数据库的 TTML 中解析可选的元数据列表
+	const preRollCandidates = useMemo(() => {
+		if (song?.lyricFormat !== "ttml" || !song.lyric) return [];
+		try {
+			return getPreRollMetadataItems(handleTTMLParsing(song.lyric).metadata);
+		} catch (e) {
+			console.warn("解析 TTML 元数据失败", e);
+			return [];
+		}
+	}, [song?.lyric, song?.lyricFormat]);
+
+	const selectedPreRollKeys = song ? (preRollKeysMap[song.id] ?? []) : [];
+
+	const togglePreRollKey = useCallback(
+		(key: string, checked: boolean) => {
+			if (!song) return;
+			setPreRollKeysMap((prev) => {
+				const current = prev[song.id] ?? [];
+				let nextKeys: string[];
+				if (checked) {
+					nextKeys = current.includes(key) ? current : [...current, key];
+				} else {
+					nextKeys = current.filter((v) => v !== key);
+				}
+				return { ...prev, [song.id]: nextKeys };
+			});
+		},
+		[song, setPreRollKeysMap],
+	);
 
 	useLayoutEffect(() => {
 		if (song) {
@@ -196,13 +244,51 @@ export const LyricTabContent: FC = () => {
 						</Option>
 
 						{lyricFormat === "ttml" ? (
-							<Callout.Root>
-								<Callout.Text>
-									<Trans i18nKey="page.song.lyric.ttmlLyricTip">
-										TTML 歌词可同时包含翻译与音译数据。
-									</Trans>
-								</Callout.Text>
-							</Callout.Root>
+							<>
+								<Callout.Root>
+									<Callout.Text>
+										<Trans i18nKey="page.song.lyric.ttmlLyricTip">
+											TTML 歌词可同时包含翻译与音译数据。
+										</Trans>
+									</Callout.Text>
+								</Callout.Root>
+								{preRollCandidates.length > 0 && (
+									<Box>
+										<Text as="div" size="2" weight="medium" mb="2">
+											{t(
+												"page.song.lyric.preRollMetadata.label",
+												"前奏显示的元数据",
+											)}
+										</Text>
+										<Callout.Root>
+											<Callout.Text>
+												<Trans i18nKey="page.song.lyric.preRollMetadata.tip">
+													勾选的元数据会在歌词开始前逐行滚动显示，每行最多停留
+													400 毫秒；前奏时间不足时会分组同时显示或一次性掠过。
+												</Trans>
+											</Callout.Text>
+										</Callout.Root>
+										<Flex direction="column" gap="2" mt="2">
+											{preRollCandidates.map((item) => (
+												<Text as="label" size="2" key={item.key}>
+													<Flex gap="2" align="center">
+														<Checkbox
+															checked={selectedPreRollKeys.includes(item.key)}
+															onCheckedChange={(checked) =>
+																togglePreRollKey(item.key, !!checked)
+															}
+														/>
+														{formatPreRollMetadataText(
+															item,
+															t("bottom_lyric.customInfoSeparator", "："),
+														)}
+													</Flex>
+												</Text>
+											))}
+										</Flex>
+									</Box>
+								)}
+							</>
 						) : (
 							<>
 								<Option

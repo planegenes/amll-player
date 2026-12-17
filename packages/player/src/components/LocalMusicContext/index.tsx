@@ -43,10 +43,16 @@ import {
 	currentLyricAuthorsAtom,
 	currentSongWritersAtom,
 	enableMediaControlsAtom,
+	preRollMetadataKeysAtom,
 	queueManagerAtom,
 } from "../../states/appAtoms.ts";
 import { db } from "../../utils/db-client.ts";
 import { SyncStatus, syncLyrics } from "../../utils/lyric-db-api.ts";
+import {
+	buildPreRollLyricLines,
+	getFirstLyricStartTime,
+	getPreRollMetadataItems,
+} from "../../utils/lyric-pre-roll.ts";
 import { PlayQueueManager } from "../../utils/play-queue-manager.ts";
 import {
 	type AudioQuality,
@@ -187,11 +193,13 @@ const MusicQualityTagText: FC = () => {
 const LYRIC_LOG_TAG = chalk.bgHex("#FF4444").hex("#FFFFFF")(" LYRIC ");
 
 const LyricContext: FC = () => {
+	const { t } = useTranslation();
 	const musicId = useAtomValue(musicIdAtom);
 	const setLyricLines = useSetAtom(musicLyricLinesAtom);
 	const setHideLyricView = useSetAtom(hideLyricViewAtom);
 	const setLyricAuthors = useSetAtom(currentLyricAuthorsAtom);
 	const setSongWriters = useSetAtom(currentSongWritersAtom);
+	const preRollMetadataKeys = useAtomValue(preRollMetadataKeysAtom);
 	const { data: song } = useDbQuery(
 		() => (musicId ? db.songs.get(musicId) : Promise.resolve(undefined)),
 		[musicId],
@@ -228,8 +236,23 @@ const LyricContext: FC = () => {
 		song?.romanLrc ?? undefined,
 	);
 
+	const selectedPreRollKeys = musicId
+		? preRollMetadataKeys[musicId]
+		: undefined;
+
 	useEffect(() => {
-		setLyricLines(lyricLines);
+		// 勾选的元数据会作为合成歌词行插到首行歌词之前，在「前奏」里逐行滚动显示
+		const selectedKeySet = new Set(selectedPreRollKeys ?? []);
+		const selectedPreRollItems = getPreRollMetadataItems(metadata).filter(
+			(item) => selectedKeySet.has(item.key),
+		);
+		const preRollLines = buildPreRollLyricLines(
+			selectedPreRollItems,
+			getFirstLyricStartTime(lyricLines),
+			t("bottom_lyric.customInfoSeparator", "："),
+		);
+
+		setLyricLines([...preRollLines, ...lyricLines]);
 		setHideLyricView(!hasLyrics);
 
 		let lyricAuthors: string[] = [];
@@ -251,6 +274,8 @@ const LyricContext: FC = () => {
 		lyricLines,
 		hasLyrics,
 		metadata,
+		selectedPreRollKeys,
+		t,
 		setLyricLines,
 		setHideLyricView,
 		setLyricAuthors,

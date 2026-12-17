@@ -585,7 +585,11 @@
 				"romanLyricDataTip": "Paste LyRiC type of lyric content here, we will pair as Romanized by timestamp if they are the same or similar.",
 				"translationLyricData": "Translated Lyrics",
 				"translationLyricDataTip": "Paste LyRiC type of lyric content here, we will pair as translation by timestamp if they are the same or similar.",
-				"ttmlLyricTip": "TTML lyric could contain translation and Romanized translation in a single file."
+				"ttmlLyricTip": "TTML lyric could contain translation and Romanized translation in a single file.",
+				"preRollMetadata": {
+					"label": "Metadata shown before lyrics",
+					"tip": "Checked metadata scrolls line by line before the lyrics start, at most 400 ms per line. If the intro is too short, lines are grouped to show together or swept all at once."
+				}
 			},
 			"metadata": {
 				"changeCoverToImageOrVideo": "Change cover image as image / video",

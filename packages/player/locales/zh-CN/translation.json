@@ -585,7 +585,11 @@
 				"romanLyricDataTip": "请提供 LyRiC 格式的歌词数据，将会根据时间戳与一致或靠近的原文歌词配对成为音译",
 				"translationLyricData": "翻译歌词数据",
 				"translationLyricDataTip": "请提供 LyRiC 格式的歌词数据，将会根据时间戳与一致或靠近的原文歌词配对成为译文",
-				"ttmlLyricTip": "TTML 歌词可同时包含翻译与音译数据。"
+				"ttmlLyricTip": "TTML 歌词可同时包含翻译与音译数据。",
+				"preRollMetadata": {
+					"label": "前奏显示的元数据",
+					"tip": "勾选的元数据会在歌词开始前逐行滚动显示，每行最多停留 400 毫秒；前奏时间不足时会分组同时显示或一次性掠过。"
+				}
 			},
 			"metadata": {
 				"changeCoverToImageOrVideo": "更换封面图为图片 / 视频",

@@ -573,7 +573,11 @@
 				"romanLyricDataTip": "請提供 LyRiC 格式的歌詞數據，將會根據時間戳與一致或靠近的原文歌詞配對成為音譯",
 				"translationLyricData": "翻譯歌詞數據",
 				"translationLyricDataTip": "請提供 LyRiC 格式的歌詞數據，將會根據時間戳與一致或靠近的原文歌詞配對成為譯文",
-				"ttmlLyricTip": "TTML 歌詞可同時包含翻譯与音譯數據。"
+				"ttmlLyricTip": "TTML 歌詞可同時包含翻譯与音譯數據。",
+				"preRollMetadata": {
+					"label": "前奏顯示的元資料",
+					"tip": "勾選的元資料會在歌詞開始前逐行捲動顯示，每行最多停留 400 毫秒；前奏時間不足時會分組同時顯示或一次性掠過。"
+				}
 			},
 			"metadata": {
 				"changeCoverToImageOrVideo": "更換封面圖為圖片 / 影片",

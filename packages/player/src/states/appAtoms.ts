@@ -231,6 +231,15 @@ export const customBottomInfoItemsAtom = atomWithStorage<CustomBottomInfoItem[]>
 );
 
 /**
+ * 「前奏显示元数据」中用户勾选的元数据键
+ *
+ * 按歌曲 ID 存储；勾选的元数据会在歌词开始前逐行滚动显示。
+ */
+export const preRollMetadataKeysAtom = atomWithStorage<
+	Record<string, string[]>
+>("amll-player.preRollMetadataKeys", {});
+
+/**
  * 逐字音译匹配：快速通道容差（毫秒）
  *
  * 主歌词字与音译音节的开始时间差在此范围内时直接配对。默认 2。
